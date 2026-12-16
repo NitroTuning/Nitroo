@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nitro Tuning – Ninebot MAX G2 Control</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #141821;
+      --card-border: #232938;
+      --accent: #00e676;
+      --accent-dark: #00b259;
+      --warning: #ffb300;
+      --danger: #ff3d57;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 540px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding-top: 10px;
+    }
+    header h1 {
+      font-size: 1.8rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #1e2533;
+      color: var(--muted);
+    }
+    .badge.connected {
+      background: rgba(0, 230, 118, 0.15);
+      color: var(--accent);
+    }
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    input[type="password"], select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: #0e1118;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    button {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #06120b;
+    }
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+    .btn-secondary {
+      background: #1e2533;
+      color: var(--text);
+      margin-top: 10px;
+    }
+    .btn-secondary:hover {
+      background: #283144;
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      margin-top: 10px;
+    }
+    .btn-danger:hover {
+      opacity: 0.9;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .info-box {
+      background: #0e1118;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .info-box span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .info-box strong {
+      font-size: 0.95rem;
+      word-break: break-all;
+    }
+    .notice {
+      background: rgba(255, 179, 0, 0.1);
+      border-left: 3px solid var(--warning);
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #fde68a;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+    .log-box {
+      background: #090b0f;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--accent);
+      max-height: 130px;
+      overflow-y: auto;
+      margin-top: 12px;
+      line-height: 1.4;
+    }
+    .hidden {
+      display: none;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 24px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚡ Nitro Tuning</h1>
+      <p>Segway-Ninebot MAX G2 Web-Bluetooth Interface</p>
+    </header>
+
+    <div id="lockScreen" class="card">
+      <h2>Zugangscode erforderlich</h2>
+      <p style="color: var(--muted); font-size: 0.9rem;">
+        Bitte gib deinen Zugangscode ein, um das Tuning-Panel freizuschalten.
+      </p>
+      <div class="input-group">
+        <input type="password" id="codeInput" placeholder="Zugangscode eingeben" />
+        <button class="btn-primary" style="width: auto; padding: 0 20px;" onclick="unlockApp()">Öffnen</button>
+      </div>
+      <p id="lockError" style="color: var(--danger); font-size: 0.85rem; margin-top: 8px;" class="hidden">
+        Falscher Zugangscode!
+      </p>
+    </div>
+
+    <div id="mainApp" class="hidden">
+      <div class="notice">
+        <strong>Wichtiger Hinweis:</strong> Das Flashen von Firmware oder Ändern der Höchstgeschwindigkeit führt im Bereich der deutschen StVZO zum Erlöschen der Allgemeinen Betriebserlaubnis (ABE). Nutzung ausschließlich auf Privatgelände.
+      </div>
+
+      <div class="card">
+        <h2>
+          Bluetooth-Verbindung
+          <span id="btBadge" class="badge">Nicht verbunden</span>
+        </h2>
+        <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px;">
+          <strong>Verbindung:</strong> Halte den Roller eingeschaltet und in direkter Nähe. Funktioniert über Chrome oder Edge (Android &amp; PC).
+        </p>
+        <button id="connectBtn" class="btn-primary" onclick="connectScooter()">
+          🔵 Mit Roller verbinden
+        </button>
+        <button id="disconnectBtn" class="btn-secondary hidden" onclick="disconnectScooter()">
+          Verbindung trennen
+        </button>
+        <div id="btLog" class="log-box">Bereit für Web-Bluetooth Scan...</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          Geräte-Infos
+          <span class="badge">Live Web-BLE</span>
+        </h2>
+        <div class="info-grid">
+          <div class="info-box">
+            <span>Bluetooth-Name</span>
+            <strong id="devName">–</strong>
+          </div>
+          <div class="info-box">
+            <span>Geräte-ID</span>
+            <strong id="devId">–</strong>
+          </div>
+          <div class="info-box">
+            <span>GATT-Status</span>
+            <strong id="gattStatus">Getrennt</strong>
+          </div>
+          <div class="info-box">
+            <span>UART-Service (BLE)</span>
+            <strong id="uartStatus">Nicht geprüft</strong>
+          </div>
+          <div class="info-box">
+            <span>Hersteller / Modell</span>
+            <strong id="devManufacturer">–</strong>
+          </div>
+          <div class="info-box">
+            <span>Akku / Seriennummer</span>
+            <strong id="devEncrypted">Verschlüsselt (Handshake nötig)</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Firmware &amp; Region</h2>
+        <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 10px;">
+          Wähle ein Profil für die VCU/DRV-Konfiguration (erfordert aktive UART-Verbindung):
+        </p>
+        <select id="fwProfile">
+          <option value="stock">Original DE (20/22 km/h – StVZO)</option>
+          <option value="us">US-Region Profil (bis 32 km/h – Privatgelände)</option>
+          <option value="custom">Nitro Custom VCU (35 km/h + Boost)</option>
+        </select>
+        <button class="btn-secondary" onclick="triggerAction('Firmware-Flash vorbereitet')">
+          ⚡ Profil an Roller senden
+        </button>
+      </div>
+
+      <div class="card">
+        <h2>Police Safety / Panic Mode</h2>
+        <p style="color: var(--muted); font-size: 0.88rem;">
+          Setzt die Geschwindigkeitsbegrenzung per Schnellbefehl sofort auf das deutsche Serienprofil (20 km/h) zurück.
+        </p>
+        <button class="btn-danger" onclick="triggerAction('PANIC RESET: Serienprofil 20 km/h aktiv!')">
+          🚨 Panic Button (Sofort-Reset)
+        </button>
+      </div>
+    </div>
+
+    <footer>
+      Nitro Tuning Interface · Nur für Test- und Privatzwecke<br />
+      Hinweis: Für Akku-, Kilometer- und Seriennummer-Daten nutzt der Ninebot MAX G2 ein verschlüsseltes Ninebot-Protokoll.
+    </footer>
+  </div>
+
+  <script>
+    const ACCESS_CODE = "Nitro29565";
+    const NORDIC_UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const DEVICE_INFO_SERVICE = 0x180a;
+
+    let bluetoothDevice = null;
+    let gattServer = null;
+
+    function logMsg(msg) {
+      const box = document.getElementById("btLog");
+      const time = new Date().toLocaleTimeString();
+      box.innerHTML += `<br>[${time}] ${msg}`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function unlockApp() {
+      const input = document.getElementById("codeInput").value.trim();
+      const err = document.getElementById("lockError");
+      if (input === ACCESS_CODE) {
+        document.getElementById("lockScreen").classList.add("hidden");
+        document.getElementById("mainApp").classList.remove("hidden");
+      } else {
+        err.classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("codeInput").addEventListener("keypress", function (e) {
+      if (e.key === "Enter") unlockApp();
+    });
+
+    async function connectScooter() {
+      if (!navigator.bluetooth) {
+        alert("Dein Browser unterstützt kein Web-Bluetooth! Bitte nutze Google Chrome oder Microsoft Edge auf PC oder Android.");
+        logMsg("Fehler: Web-Bluetooth API nicht verfügbar.");
+        return;
+      }
+
+      try {
+        logMsg("Starte Bluetooth-Gerätesuche...");
+        bluetoothDevice = await navigator.bluetooth.requestDevice({
+          filters: [
+            { namePrefix: "NB" },
+            { namePrefix: "Ninebot" },
+            { namePrefix: "Segway" },
+            { services: [NORDIC_UART_SERVICE] }
+          ],
+          optionalServices: [NORDIC_UART_SERVICE, DEVICE_INFO_SERVICE]
+        });
+
+        logMsg(`Gerät gewählt: ${bluetoothDevice.name || "Unbekanntes BLE-Gerät"}`);
+        bluetoothDevice.addEventListener("gattserverdisconnected", onDisconnected);
+
+        logMsg("Verbinde mit GATT-Server...");
+        gattServer = await bluetoothDevice.gatt.connect();
+
+        document.getElementById("btBadge").textContent = "Verbunden";
+        document.getElementById("btBadge").classList.add("connected");
+        document.getElementById("connectBtn").classList.add("hidden");
+        document.getElementById("disconnectBtn").classList.remove("hidden");
+
+        document.getElementById("devName").textContent = bluetoothDevice.name || "Unbekannt";
+        document.getElementById("devId").textContent = bluetoothDevice.id;
+        document.getElementById("gattStatus").textContent = gattServer.connected ? "Aktiv verbunden" : "Getrennt";
+
+        logMsg("GATT-Verbindung steht! Prüfe Services...");
+
+        try {
+          const uartService = await gattServer.getPrimaryService(NORDIC_UART_SERVICE);
+          if (uartService) {
+            document.getElementById("uartStatus").textContent = "Gefunden (Bereit)";
+            logMsg("Nordic UART Service erfolgreich erkannt.");
+          }
+        } catch (e) {
+          document.getElementById("uartStatus").textContent = "Nicht gefunden";
+          logMsg("Hinweis: Nordic UART Service nicht direkt sichtbar.");
+        }
+
+        try {
+          const infoService = await gattServer.getPrimaryService(DEVICE_INFO_SERVICE);
+          const chars = await infoService.getCharacteristics();
+          let infoTexts = [];
+          for (const char of chars) {
+            if (char.properties.read) {
+              const val = await char.readValue();
+              const decoded = new TextDecoder().decode(val);
+              if (decoded) infoTexts.push(decoded);
+            }
+          }
+          document.getElementById("devManufacturer").textContent =
+            infoTexts.length > 0 ? infoTexts.join(" / ") : "Ninebot BLE";
+          logMsg("Standard-Geräteinfos ausgelesen.");
+        } catch (e) {
+          document.getElementById("devManufacturer").textContent = "Ninebot / Segway (BLE)";
+        }
+      } catch (error) {
+        logMsg(`Abbruch / Fehler: ${error.message}`);
+      }
+    }
+
+    function disconnectScooter() {
+      if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+        bluetoothDevice.gatt.disconnect();
+      }
+    }
+
+    function onDisconnected() {
+      logMsg("Verbindung zum Roller getrennt.");
+      document.getElementById("btBadge").textContent = "Nicht verbunden";
+      document.getElementById("btBadge").classList.remove("connected");
+      document.getElementById("connectBtn").classList.remove("hidden");
+      document.getElementById("disconnectBtn").classList.add("hidden");
+      document.getElementById("gattStatus").textContent = "Getrennt";
+      document.getElementById("uartStatus").textContent = "Nicht geprüft";
+    }
+
+    function triggerAction(actionText) {
+      if (!gattServer || !gattServer.connected) {
+        alert("Bitte verbinde dich zuerst per Bluetooth mit deinem Roller!");
+        logMsg("Aktion blockiert: Kein Roller verbunden.");
+        return;
+      }
+      logMsg(`${actionText} (UART-Paket wartet auf Ninebot-Handshake)`);
+      alert(`${actionText}\n\nHinweis: Um Steuerbefehle direkt an den MAX G2 zu senden, muss das UART-Paket mit dem Ninebot-Handshake-Key signiert werden.`);
+    }
+  </script>
+</body>
+</html>
